@@ -97,7 +97,7 @@ resource "aws_lb_listener" "http" {
 }
 
 resource "aws_autoscaling_group" "web" {
-  name                = "${var.project}-${var.environment}-web"
+  name_prefix         = "${var.project}-${var.environment}-web-"
   min_size            = 2
   max_size            = 4
   desired_capacity    = 2
@@ -105,20 +105,17 @@ resource "aws_autoscaling_group" "web" {
   target_group_arns   = [aws_lb_target_group.web.arn]
   health_check_type   = "ELB"
 
+  wait_for_elb_capacity     = 2
+  wait_for_capacity_timeout = "15m"
+
   launch_template {
     id      = aws_launch_template.web.id
     version = aws_launch_template.web.latest_version
   }
 
-  # Remplace les instances quand le Launch Template change.
-  instance_refresh {
-    strategy = "Rolling"
-
-    preferences {
-      min_healthy_percentage = 100
-      max_healthy_percentage = 200
-      instance_warmup        = 60
-    }
+  lifecycle {
+    create_before_destroy = true
+    replace_triggered_by  = [aws_launch_template.web.latest_version]
   }
 
   tag {
