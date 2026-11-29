@@ -56,7 +56,7 @@ resource "aws_launch_template" "web" {
   }
 
   metadata_options {
-    http_tokens = "required" # IMDSv2
+    http_tokens = "optional" # IMDSv2
   }
 
   tag_specifications {
