@@ -1,0 +1,25 @@
+name: Tests du module
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Les tests utilisent un provider simule : aucun identifiant AWS ici.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.1"
+
+      - run: terraform fmt -check -recursive
+
+      - run: terraform init -input=false
+
+      - run: terraform test
