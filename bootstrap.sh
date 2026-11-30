@@ -16,6 +16,7 @@ cat > /var/www/html/index.html <<EOF
 <!doctype html>
 <meta charset="utf-8">
 <h1>NovaSphere - ${environment}</h1>
+<p>Version : 1.3.0</p>
 <p>Serveur : $(hostname)</p>
 <p>Secret charge : $CHARGE</p>
 EOF
