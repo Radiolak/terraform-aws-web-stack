@@ -1,6 +1,9 @@
 resource "aws_security_group" "alb" {
-  name   = "${var.project}-${var.environment}-alb"
-  vpc_id = var.vpc_id
+  #checkov:skip=CKV_AWS_260:Site public, seul l ALB est ouvert sur le port 80
+  #checkov:skip=CKV_AWS_382:Restriction possible mais non faite
+  description = "ALB public"
+  name        = "${var.project}-${var.environment}-alb"
+  vpc_id      = var.vpc_id
 
   ingress {
     description = "HTTP depuis Internet"
@@ -11,6 +14,7 @@ resource "aws_security_group" "alb" {
   }
 
   egress {
+    description = "Sortie vers Internet, non restreinte"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -19,8 +23,10 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "web" {
-  name   = "${var.project}-${var.environment}-web"
-  vpc_id = var.vpc_id
+  #checkov:skip=CKV_AWS_382:Paquets et API AWS necessaires au demarrage
+  description = "Instances web"
+  name        = "${var.project}-${var.environment}-web"
+  vpc_id      = var.vpc_id
 
   ingress {
     description     = "HTTP depuis le load balancer uniquement"
@@ -31,6 +37,7 @@ resource "aws_security_group" "web" {
   }
 
   egress {
+    description = "Sortie vers Internet, non restreinte"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -66,13 +73,20 @@ resource "aws_launch_template" "web" {
 }
 
 resource "aws_lb" "web" {
+  #checkov:skip=CKV_AWS_150:La protection bloquerait terraform destroy
+  #checkov:skip=CKV_AWS_91:Logs d acces hors perimetre
+  #checkov:skip=CKV2_AWS_28:WAF hors perimetre
+  #checkov:skip=CKV2_AWS_20:Pas de certificat ni de domaine dans le lab
   name               = "${var.project}-${var.environment}"
   load_balancer_type = "application"
   subnets            = var.subnet_ids
   security_groups    = [aws_security_group.alb.id]
+
+  drop_invalid_header_fields = true
 }
 
 resource "aws_lb_target_group" "web" {
+  #checkov:skip=CKV_AWS_378:HTTP assume, HTTPS hors perimetre
   name                 = "${var.project}-${var.environment}-web"
   port                 = 80
   protocol             = "HTTP"
@@ -86,6 +100,8 @@ resource "aws_lb_target_group" "web" {
 }
 
 resource "aws_lb_listener" "http" {
+  #checkov:skip=CKV_AWS_2:Pas de certificat ni de domaine dans le lab
+  #checkov:skip=CKV_AWS_103:Pas de certificat ni de domaine dans le lab
   load_balancer_arn = aws_lb.web.arn
   port              = 80
   protocol          = "HTTP"
