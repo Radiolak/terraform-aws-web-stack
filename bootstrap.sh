@@ -6,8 +6,11 @@ dpkg -i /tmp/amazon-ssm-agent.deb
 systemctl enable --now amazon-ssm-agent
 
 mkdir -p /etc/${project}
-aws ssm get-parameter --region ${aws_region} --name /${project}/${environment}/db_password \
-  --with-decryption --query Parameter.Value --output text > /etc/${project}/app.conf
+for i in $(seq 1 30); do
+  aws ssm get-parameter --region ${aws_region} --name /${project}/${environment}/db_password \
+    --with-decryption --query Parameter.Value --output text > /etc/${project}/app.conf && break
+  sleep 10
+done
 chmod 0640 /etc/${project}/app.conf
 
 if [ -s /etc/${project}/app.conf ]; then CHARGE=oui; else CHARGE=non; fi
